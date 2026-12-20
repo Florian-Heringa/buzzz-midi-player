@@ -1,8 +1,15 @@
+import { canReset, type MixReset } from '../audio/mixer'
 import { trackDisplayName, useAppStore } from '../store/appStore'
+import { RESETS } from './MixerPanel'
+import { useCompactLayout } from './useLayout'
 import { useLongPress } from './useLongPress'
 import { DEFAULT_SETTINGS, MAX_ZOOM, MIN_ZOOM, NOTE_DISPLAYS, updateSettings, useSettings } from './settings'
 
-/** Title of the practice track plus one-click solo / mute for it. */
+/**
+ * Title of the practice track plus one-click solo / mute for it. In the compact layout, where
+ * the mixer is tucked away in a sheet, each button gets a second half that clears solo / mute
+ * on every track.
+ */
 export function PracticeHeader(): React.JSX.Element | null {
   const track = useAppStore((s) =>
     s.song && s.selectedTrackId !== null ? s.song.tracks[s.selectedTrackId] : null
@@ -10,6 +17,7 @@ export function PracticeHeader(): React.JSX.Element | null {
   const mix = useAppStore((s) => (s.selectedTrackId !== null ? s.mixes[s.selectedTrackId] : null))
   const updateMix = useAppStore((s) => s.updateMix)
   const name = useAppStore((s) => trackDisplayName(s, s.selectedTrackId))
+  const compact = useCompactLayout()
   if (!track || !mix) return null
 
   return (
@@ -18,24 +26,62 @@ export function PracticeHeader(): React.JSX.Element | null {
         <span className="practice-header__swatch" aria-hidden />
         {name}
       </h2>
-      <button
-        aria-pressed={mix.solo}
-        className={mix.solo ? 'button--active' : ''}
-        onClick={() => updateMix(track.id, { solo: !mix.solo, muted: false })}
-        title="Hear only this part (other soloed parts stay audible)"
-      >
-        Solo part
-      </button>
-      <button
-        aria-pressed={mix.muted}
-        className={mix.muted ? 'button--active' : ''}
-        onClick={() => updateMix(track.id, { muted: !mix.muted, solo: false })}
-        title="Sing this part yourself with the other parts playing"
-      >
-        Mute part
-      </button>
+      <WithClearAll show={compact} reset="solo" label="Solo">
+        <button
+          aria-pressed={mix.solo}
+          className={mix.solo ? 'button--active' : ''}
+          onClick={() => updateMix(track.id, { solo: !mix.solo, muted: false })}
+          title="Hear only this part (other soloed parts stay audible)"
+        >
+          Solo part
+        </button>
+      </WithClearAll>
+      <WithClearAll show={compact} reset="mute" label="Mute">
+        <button
+          aria-pressed={mix.muted}
+          className={mix.muted ? 'button--active' : ''}
+          onClick={() => updateMix(track.id, { muted: !mix.muted, solo: false })}
+          title="Sing this part yourself with the other parts playing"
+        >
+          Mute part
+        </button>
+      </WithClearAll>
       <ViewSwitch />
       <ZoomControl />
+    </div>
+  )
+}
+
+/**
+ * The part button joined to the mixer's "Unsolo all" / "Unmute all" (when `show`), so those
+ * stay at hand while the mixer sheet is closed.
+ */
+function WithClearAll({
+  show,
+  reset,
+  label,
+  children
+}: {
+  show: boolean
+  reset: Extract<MixReset, 'solo' | 'mute'>
+  label: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  const song = useAppStore((s) => s.song)
+  const mixes = useAppStore((s) => s.mixes)
+  const resetAllTracks = useAppStore((s) => s.resetAllTracks)
+  if (!show || !song) return <>{children}</>
+  const clear = RESETS.find((r) => r.reset === reset)
+  return (
+    <div className="button-pair" role="group" aria-label={label}>
+      {children}
+      <button
+        onClick={() => resetAllTracks(reset)}
+        disabled={!canReset(mixes, song.tracks, reset)}
+        title={clear?.title}
+      >
+        {clear?.label}
+      </button>
     </div>
   )
 }
@@ -44,7 +90,7 @@ export function PracticeHeader(): React.JSX.Element | null {
 function ViewSwitch(): React.JSX.Element {
   const { noteDisplay } = useSettings()
   return (
-    <div className="view-switch" role="group" aria-label="Note display">
+    <div className="view-switch button-pair" role="group" aria-label="Note display">
       {NOTE_DISPLAYS.filter((option) => option.available).map((option) => (
         <button
           key={option.value}

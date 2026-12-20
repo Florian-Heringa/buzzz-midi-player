@@ -862,12 +862,17 @@ select {
 }
 
 /* Joined buttons: one control with two halves. */
-.view-switch button:first-child {
+.button-pair {
+  display: flex;
+  white-space: nowrap;
+}
+
+.button-pair button:first-child {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
 
-.view-switch button:last-child {
+.button-pair button:last-child {
   margin-left: -1px;
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
