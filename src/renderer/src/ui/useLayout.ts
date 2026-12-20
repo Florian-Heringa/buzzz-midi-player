@@ -21,9 +21,14 @@ function useMediaQuery(query: string): boolean {
   )
 }
 
-/** Whether the window is narrow enough for the compact (phone / portrait tablet) layout. */
+/**
+ * Whether to use the compact (phone / portrait tablet) layout: the web version on a narrow
+ * screen. The desktop app always keeps the split panes, even in a narrow window (it can be as
+ * narrow as 800px, e.g. half a monitor), where the mixer belongs on screen rather than in a sheet.
+ */
 export function useCompactLayout(): boolean {
-  return useMediaQuery(COMPACT_QUERY)
+  const narrow = useMediaQuery(COMPACT_QUERY)
+  return narrow && window.api.platform === 'web'
 }
 
 /** Whether the window is short (a phone in landscape). */

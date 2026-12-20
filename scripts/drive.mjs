@@ -192,6 +192,18 @@ try {
     (await page.locator('.split-panes__pane').count()) === 3 && (await page.locator('.start-page').count()) === 0
   )
   check('the update notice stays in the top bar with a file open', (await page.locator('.top-bar .update-notice').count()) === 1)
+
+  // The web version switches to a compact layout below 1024px; the desktop app never does.
+  const bounds = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(850, 700))
+  await page.waitForTimeout(300)
+  check(
+    'a narrow desktop window keeps the split panes',
+    (await page.locator('.split-panes').count()) === 1 && (await page.locator('.compact-layout').count()) === 0,
+    `${await page.evaluate(() => window.innerWidth)}px wide`
+  )
+  await app.evaluate(({ BrowserWindow }, b) => BrowserWindow.getAllWindows()[0].setBounds(b), bounds)
+  await page.waitForTimeout(300)
   await page.waitForFunction(() => !document.querySelector('.transport__status'), null, {
     timeout: 30_000
   })
