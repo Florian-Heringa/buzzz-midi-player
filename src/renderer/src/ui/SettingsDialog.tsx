@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { audioOutputLatencyMs, useAppStore } from '../store/appStore'
+import { useAppStore } from '../store/appStore'
 import {
   CHANNEL_TRACK_OPTIONS,
   updateSettings,
@@ -12,9 +12,6 @@ export function SettingsDialog(): React.JSX.Element | null {
   const open = useAppStore((s) => s.settingsOpen)
   const close = useAppStore((s) => s.closeSettings)
   const reloadFile = useAppStore((s) => s.reloadFile)
-  // Re-render once the engine has started, so its latency can be shown.
-  const engineReady = useAppStore((s) => s.engineStatus === 'ready')
-  const latencyMs = engineReady ? audioOutputLatencyMs() : null
   const settings = useSettings()
   const theme = useThemePrefs()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -123,10 +120,6 @@ export function SettingsDialog(): React.JSX.Element | null {
           Scroll the staff to follow the playhead while playing
         </label>
       </section>
-
-      {latencyMs !== null && (
-        <p className="settings-dialog__footnote settings-dialog__latency">Audio output latency: {latencyMs} ms</p>
-      )}
 
       <div className="settings-dialog__actions">
         <button className="button--primary" onClick={close} autoFocus>

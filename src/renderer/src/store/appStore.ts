@@ -106,23 +106,6 @@ interface AppState {
 }
 
 let engine: AudioEngine | null = null
-
-/** The audio engine's output latency in ms, or null before it has started. */
-export function audioOutputLatencyMs(): number | null {
-  return engine ? Math.round(engine.outputLatency * 1000) : null
-}
-
-/**
- * Web only, for testing on devices: `?latency=` overrides the output buffer size, either a
- * category (playback, balanced, interactive) or seconds (0.15). Undefined keeps the default.
- */
-function latencyHintFromUrl(): AudioContextLatencyCategory | number | undefined {
-  if (window.api.platform !== 'web') return undefined
-  const value = new URLSearchParams(window.location.search).get('latency')
-  if (value === 'playback' || value === 'balanced' || value === 'interactive') return value
-  const seconds = Number(value)
-  return value && seconds > 0 && seconds <= 1 ? seconds : undefined
-}
 let enginePromise: Promise<AudioEngine> | null = null
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 let exportCancelled = false
@@ -134,7 +117,7 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ engineStatus: 'loading' })
       enginePromise = window.api
         .loadSoundFont()
-        .then((data) => AudioEngine.create(data.slice().buffer, { latencyHint: latencyHintFromUrl() }))
+        .then((data) => AudioEngine.create(data.slice().buffer))
         .then((created) => {
           engine = created
           engine.setTempoFactor(playbackRate(get()))
