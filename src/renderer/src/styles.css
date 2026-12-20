@@ -1670,3 +1670,60 @@ select {
   margin: 0;
   padding: 16px;
 }
+
+/* ---- Touch screens: finger-sized targets ---- */
+
+@media (pointer: coarse) {
+  button,
+  select,
+  input[type='text'] {
+    min-height: 44px;
+  }
+
+  /* iOS zooms the page into any field with smaller text. */
+  input[type='text'],
+  select {
+    font-size: 16px;
+  }
+
+  /* A taller box is a taller area to grab, without restyling the native slider. */
+  input[type='range'] {
+    height: 32px;
+  }
+
+  /* The inline key and tempo values in the song details stay text-sized. */
+  .summary-picker__button {
+    min-height: 0;
+  }
+
+  /* Pinch replaces the zoom slider; − / + and the value stay. */
+  .zoom-control input[type='range'] {
+    display: none;
+  }
+
+  /* Dividers keep their thin look but take a 20px band for a finger. */
+  .split-panes__divider {
+    position: relative;
+    z-index: 1;
+  }
+
+  .split-panes__divider::before {
+    position: absolute;
+    inset: -7px 0;
+    content: '';
+  }
+
+  /* Room for the larger knobs. */
+  .knob {
+    width: 60px;
+  }
+
+  .strip,
+  .mixer-resets {
+    width: 140px;
+  }
+
+  .strip__toggle {
+    min-height: 40px;
+  }
+}

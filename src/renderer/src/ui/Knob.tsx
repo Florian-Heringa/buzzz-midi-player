@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useCoarsePointer } from './useLayout'
 import { useLongPress } from './useLongPress'
 
 /** The knob turns through 270°, from -135° (min) to +135° (max); 0° points up. */
@@ -20,6 +21,7 @@ interface KnobProps {
   format: (value: number) => string
   /** Fill the arc from the center (for pan) instead of from the minimum. */
   bipolar?: boolean
+  /** Dial diameter in px; by default larger on touch screens. */
   size?: number
 }
 
@@ -33,8 +35,10 @@ export function Knob({
   label,
   format,
   bipolar = false,
-  size = 40
+  size: sizeProp
 }: KnobProps): React.JSX.Element {
+  const coarse = useCoarsePointer()
+  const size = sizeProp ?? (coarse ? 48 : 40)
   const drag = useRef<{ startY: number; startValue: number } | null>(null)
   const dial = useRef<HTMLDivElement>(null)
   const span = max - min
