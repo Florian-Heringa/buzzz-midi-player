@@ -83,6 +83,7 @@ npm run dev
 |---|---|
 | `npm run dev` | Start the app with hot reload |
 | `npm run dev:web` | Start the web version with hot reload (in your browser) |
+| `npm run dev:web:lan` | Same, over HTTPS on your network, to test on a phone or tablet (accept the self-signed certificate warning) |
 | `npm run build:web` / `npm run preview:web` | Build the web version into `out/web` / serve that build |
 | `npm test` | Unit tests (vitest); the MP3 render test is skipped without the SoundFont |
 | `npm run smoke` | Build, then drive the app with Playwright: playback, mixer, notation, presets, export |

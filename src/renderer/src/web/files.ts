@@ -26,6 +26,21 @@ export function download(name: string, data: BlobPart, type: string): void {
 
 /** SHA-1 of the bytes as hex, the same as the desktop app's hash (so presets match). */
 export async function sha1Hex(data: Uint8Array): Promise<string> {
+  requireSecureContext()
   const digest = await crypto.subtle.digest('SHA-1', data as Uint8Array<ArrayBuffer>)
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * Browsers offer crypto.subtle and the audio worklet only on HTTPS or localhost. Without this
+ * check, opening the page over plain HTTP on a LAN address fails with "crypto.subtle is
+ * undefined"; say what to do instead.
+ */
+export function requireSecureContext(): void {
+  if (!window.isSecureContext) {
+    throw new Error(
+      'This page needs a secure connection: open it over HTTPS or on localhost. ' +
+        'To test on a phone or tablet, run npm run dev:web:lan.'
+    )
+  }
 }

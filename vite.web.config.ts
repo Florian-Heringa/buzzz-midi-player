@@ -4,8 +4,12 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 
-export default defineConfig({
+// `--mode lan` (npm run dev:web:lan) serves over HTTPS with a self-signed certificate, for
+// testing on phones and tablets: browsers only allow the audio worklet and crypto.subtle on
+// HTTPS or localhost, and a LAN address over plain HTTP is neither.
+export default defineConfig(({ mode }) => ({
   root: resolve('src/renderer'),
   // Relative URLs, so the site works under /buzzz-midi-player/ as well as at a domain root.
   base: './',
@@ -19,6 +23,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    mode === 'lan' && basicSsl(),
     {
       name: 'web-favicon',
       transformIndexHtml: () => [
@@ -49,4 +54,4 @@ export default defineConfig({
     outDir: resolve('out/web'),
     emptyOutDir: true
   }
-})
+}))
