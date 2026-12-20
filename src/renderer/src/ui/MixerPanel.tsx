@@ -9,29 +9,43 @@ import { panLabel } from './format'
 import { Knob } from './Knob'
 import { trackHueStyle } from './theme'
 
-const volumeText = (volume: number): string => `Vol ${Math.round((volume / 127) * 100)}%`
+export const volumePercent = (volume: number): string => `${Math.round((volume / 127) * 100)}%`
+const volumeText = (volume: number): string => `Vol ${volumePercent(volume)}`
 const panText = (pan: number): string => `Pan ${panLabel(pan)}`
 
 /**
  * Activity meter: the track's audible volume while one of its notes is sounding.
  * Subscribes to the playhead itself so the rest of the strip doesn't re-render every frame.
  */
-function LevelMeter({
+export function LevelMeter({
   track,
   name,
-  level
+  level,
+  horizontal = false
 }: {
   track: Track
   name: string
   level: number
+  /** Fill from the left instead of from the bottom (the compact mixer's rows). */
+  horizontal?: boolean
 }): React.JSX.Element {
   const active = useAppStore(
     (s) => s.transport === 'playing' && isSounding(track, s.positionTick)
   )
   const shown = active ? level : 0
   return (
-    <div className="strip__meter" role="meter" aria-label={`${name} level`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(shown * 100)}>
-      <div className="strip__meter-fill" style={{ height: `${shown * 100}%` }} />
+    <div
+      className={`strip__meter${horizontal ? ' strip__meter--horizontal' : ''}`}
+      role="meter"
+      aria-label={`${name} level`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(shown * 100)}
+    >
+      <div
+        className="strip__meter-fill"
+        style={horizontal ? { width: `${shown * 100}%` } : { height: `${shown * 100}%` }}
+      />
     </div>
   )
 }
@@ -64,7 +78,7 @@ export function MixerPanel(): React.JSX.Element {
   )
 }
 
-const RESETS: { reset: MixReset; label: string; title: string }[] = [
+export const RESETS: { reset: MixReset; label: string; title: string }[] = [
   { reset: 'volume', label: 'Reset volume', title: 'Set every track to the default volume' },
   { reset: 'pan', label: 'Center pan', title: 'Center the pan of every track' },
   { reset: 'mute', label: 'Unmute all', title: 'Unmute every track' },
@@ -74,7 +88,7 @@ const RESETS: { reset: MixReset; label: string; title: string }[] = [
 ]
 
 /** Reset buttons for all tracks, pinned at the left of the mixer. */
-function MixerResets(): React.JSX.Element | null {
+export function MixerResets(): React.JSX.Element | null {
   const song = useAppStore((s) => s.song)
   const mixes = useAppStore((s) => s.mixes)
   const resetAllTracks = useAppStore((s) => s.resetAllTracks)
@@ -196,8 +210,6 @@ function ChannelStrip({
 
 /**
  * Track name button: click to make it the practice part, double-click to rename.
- * Renaming saves on Enter or when focus leaves; Escape cancels; an empty name restores
- * the name from the MIDI file.
  */
 function TrackName({
   track,
@@ -210,32 +222,10 @@ function TrackName({
   selected: boolean
   onSelect: () => void
 }): React.JSX.Element {
-  const renameTrack = useAppStore((s) => s.renameTrack)
-  const [draft, setDraft] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
 
-  if (draft !== null) {
-    const finish = (save: boolean): void => {
-      if (save) renameTrack(track.id, draft)
-      setDraft(null)
-    }
-    return (
-      <input
-        className="strip__name strip__name-input"
-        type="text"
-        value={draft}
-        maxLength={MAX_TRACK_LABEL_LENGTH}
-        autoFocus
-        onFocus={(e) => e.currentTarget.select()}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => finish(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') finish(true)
-          else if (e.key === 'Escape') finish(false)
-        }}
-        aria-label={`Rename ${name}`}
-        placeholder={track.name}
-      />
-    )
+  if (renaming) {
+    return <TrackNameInput track={track} name={name} onDone={() => setRenaming(false)} />
   }
 
   const renamed = name !== track.name
@@ -244,7 +234,7 @@ function TrackName({
       className="strip__name"
       aria-pressed={selected}
       onClick={onSelect}
-      onDoubleClick={() => setDraft(name)}
+      onDoubleClick={() => setRenaming(true)}
       title={`${selected ? `${name} (practice part)` : `Practice ${name}`}${renamed ? ` · originally "${track.name}"` : ''} · double-click to rename`}
     >
       {name}
@@ -252,8 +242,47 @@ function TrackName({
   )
 }
 
+/**
+ * Field to rename a track: saves on Enter or when focus leaves, Escape cancels, an empty name
+ * restores the name from the MIDI file.
+ */
+export function TrackNameInput({
+  track,
+  name,
+  onDone
+}: {
+  track: Track
+  name: string
+  onDone: () => void
+}): React.JSX.Element {
+  const renameTrack = useAppStore((s) => s.renameTrack)
+  const [draft, setDraft] = useState(name)
+  const finish = (save: boolean): void => {
+    if (save) renameTrack(track.id, draft)
+    onDone()
+  }
+  return (
+    <input
+      className="strip__name strip__name-input"
+      type="text"
+      value={draft}
+      maxLength={MAX_TRACK_LABEL_LENGTH}
+      autoFocus
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => finish(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') finish(true)
+        else if (e.key === 'Escape') finish(false)
+      }}
+      aria-label={`Rename ${name}`}
+      placeholder={track.name}
+    />
+  )
+}
+
 /** GM instrument picker, grouped by family. */
-const InstrumentSelect = memo(function InstrumentSelect({
+export const InstrumentSelect = memo(function InstrumentSelect({
   value,
   onChange
 }: {
