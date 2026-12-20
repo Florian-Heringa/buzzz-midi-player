@@ -240,6 +240,102 @@ select {
   flex-shrink: 0;
 }
 
+/* Compact top bar: file name and menu, then the playback controls wrapping onto lines. */
+.compact-top__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--header-bg);
+}
+
+.compact-top__file {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact-top__icon-button {
+  min-width: 40px;
+  padding: 4px 8px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.compact-top .top-bar__playback {
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+/* The position slider takes its own line under play, stop and the time. */
+.compact-top .transport__position {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.compact-top .transport__tempo {
+  flex: 1 1 260px;
+}
+
+.compact-top .transport__tempo input {
+  flex: 1;
+  min-width: 80px;
+}
+
+.compact-top .transport__tempo-value {
+  min-width: 0;
+}
+
+.compact-top .loop-controls {
+  flex-wrap: wrap;
+  padding-left: 0;
+  border-left: none;
+}
+
+.more-menu {
+  min-width: 220px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+}
+
+.more-menu__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.more-menu__actions button {
+  text-align: left;
+}
+
+.song-summary--list {
+  flex-direction: column;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  overflow: visible;
+  font-size: 1rem;
+}
+
+.song-summary--list .song-summary__item {
+  justify-content: space-between;
+}
+
+/* The practice header wraps on narrow screens; its dividers only make sense on one line. */
+.compact-layout .view-switch,
+.compact-layout .zoom-control {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: none;
+}
+
+.compact-layout .staff-pane {
+  padding: 10px 12px;
+}
+
 /* ---- Mixer sheet ---- */
 
 .mixer-sheet__backdrop {
@@ -598,9 +694,14 @@ select {
 
 .practice-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.practice-header button {
+  white-space: nowrap;
 }
 
 .practice-header__title {

@@ -11,7 +11,7 @@ import { SplitPanes } from './ui/SplitPanes'
 import { StartScreen } from './ui/StartScreen'
 import { trackHueStyle } from './ui/theme'
 import { Toasts } from './ui/Toasts'
-import { TopBar } from './ui/TopBar'
+import { CompactTopBar, TopBar } from './ui/TopBar'
 import { UpdateNotice } from './ui/UpdateNotice'
 import { useCompactLayout } from './ui/useLayout'
 import { useMidiLoader } from './ui/useMidiLoader'
@@ -63,7 +63,7 @@ export default function App(): React.JSX.Element {
     >
       {song ? (
         compact ? (
-          <CompactLayout topBar={<TopBar onOpen={() => void openDialog()} />} staff={staffPane} />
+          <CompactLayout topBar={<CompactTopBar onOpen={() => void openDialog()} />} staff={staffPane} />
         ) : (
           <SplitPanes
             // Controls and staff fit their content; the mixer takes the rest. Controls and mixer

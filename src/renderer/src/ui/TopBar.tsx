@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import {
   enharmonicFifths,
   estimateDiffersFromFile,
@@ -70,17 +70,108 @@ export function TopBar({ onOpen }: { onOpen: () => void }): React.JSX.Element {
   )
 }
 
+/**
+ * Top bar for the compact layout (phones, portrait tablets): the file name with a ⋯ menu for
+ * file actions and song details, then the transport, tempo and loop, wrapping as needed.
+ */
+export function CompactTopBar({ onOpen }: { onOpen: () => void }): React.JSX.Element {
+  const song = useAppStore((s) => s.song)
+  const openSettings = useAppStore((s) => s.openSettings)
+
+  return (
+    <div className="top-bar compact-top">
+      <header className="compact-top__header">
+        <span className="top-bar__file compact-top__file">{song ? song.name : 'No file loaded'}</span>
+        <UpdateNotice compact />
+        <MoreMenu onOpen={onOpen} />
+        <button
+          className="settings-button compact-top__icon-button"
+          onClick={openSettings}
+          aria-label="Settings"
+          aria-haspopup="dialog"
+        >
+          <span aria-hidden>⚙</span>
+        </button>
+      </header>
+      {song && (
+        <div className="top-bar__playback" role="group" aria-label="Playback">
+          <TransportRow />
+          <div className="top-bar__row">
+            <TempoControl />
+            <LoopControls />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The ⋯ menu of the compact top bar: file actions and the song details. */
+function MoreMenu({ onOpen }: { onOpen: () => void }): React.JSX.Element {
+  const song = useAppStore((s) => s.song)
+  const openExportDialog = useAppStore((s) => s.openExportDialog)
+  const { button, panel, position, toggle } = usePopover()
+  const open = position !== null
+  // Each action closes the menu first, so dialogs and file pickers aren't covered by it.
+  const run = (action: () => void) => () => {
+    toggle()
+    action()
+  }
+
+  return (
+    <>
+      <button
+        ref={button}
+        className="compact-top__menu-button compact-top__icon-button"
+        onClick={toggle}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="File and song details"
+      >
+        <span aria-hidden>⋯</span>
+      </button>
+      {open && (
+        <div ref={panel} className="summary-picker__panel more-menu" role="dialog" aria-label="File and song details" style={position}>
+          <div className="more-menu__actions">
+            <button onClick={run(onOpen)}>Open MIDI…</button>
+            <button onClick={run(openExportDialog)} disabled={!song}>
+              Export MP3…
+            </button>
+            {window.api.platform === 'web' && <PresetButtons onAction={toggle} />}
+            <LastExport />
+          </div>
+          <SongSummary list />
+        </div>
+      )}
+    </>
+  )
+}
+
 /** Save and load presets; the desktop app has these in its File menu. */
-function PresetButtons(): React.JSX.Element {
+function PresetButtons({ onAction }: { onAction?: () => void }): React.JSX.Element {
   const song = useAppStore((s) => s.song)
   const savePresetAs = useAppStore((s) => s.savePresetAs)
   const loadPresetFromFile = useAppStore((s) => s.loadPresetFromFile)
   return (
     <>
-      <button onClick={() => void savePresetAs()} disabled={!song} title="Save preset (Ctrl+Shift+S)">
+      <button
+        onClick={() => {
+          onAction?.()
+          void savePresetAs()
+        }}
+        disabled={!song}
+        title="Save preset (Ctrl+Shift+S)"
+      >
         Save preset…
       </button>
-      <button onClick={() => void loadPresetFromFile()} disabled={!song} title="Load preset (Ctrl+Shift+O)">
+      <button
+        onClick={() => {
+          onAction?.()
+          void loadPresetFromFile()
+        }}
+        disabled={!song}
+        title="Load preset (Ctrl+Shift+O)"
+      >
         Load preset…
       </button>
     </>
@@ -119,7 +210,8 @@ function LastExport(): React.JSX.Element | null {
   )
 }
 
-function SongSummary(): React.JSX.Element | null {
+/** Song details in one line (`list`: one item per line, as in the compact layout's menu). */
+function SongSummary({ list = false }: { list?: boolean }): React.JSX.Element | null {
   const song = useAppStore(interpretedSong)
   const scale = useAppStore(tempoScale)
   if (!song) return null
@@ -136,7 +228,7 @@ function SongSummary(): React.JSX.Element | null {
   ]
   return (
     // Full text as a tooltip, since the summary is clipped when the header runs out of room.
-    <dl className="song-summary" title={items.map(([label, value]) => `${label} ${value}`).join(' · ')}>
+    <dl className={`song-summary${list ? ' song-summary--list' : ''}`} title={items.map(([label, value]) => `${label} ${value}`).join(' · ')}>
       {items.map(([label, value]) => (
         <div key={label} className="song-summary__item">
           <dt>{label}</dt>
@@ -156,9 +248,13 @@ function SongSummary(): React.JSX.Element | null {
 }
 
 /**
- * A menu that opens under its button: closes on a click elsewhere, Escape or a resize. Fixed
- * position, so the clipped song details can't hide it.
+ * A menu that opens under its button: closes on a click elsewhere, Escape or a change of the
+ * window width. Fixed position, so the clipped song details can't hide it; kept inside the
+ * window on narrow screens.
  */
+/** Least distance between a popover and the window's edge. */
+const EDGE_PX = 8
+
 function usePopover(): {
   button: RefObject<HTMLButtonElement | null>
   panel: RefObject<HTMLDivElement | null>
@@ -183,15 +279,28 @@ function usePopover(): {
         button.current?.focus()
       }
     }
+    // Only the width: on phones the height changes when the on-screen keyboard opens.
+    const width = window.innerWidth
+    const onResize = (): void => {
+      if (window.innerWidth !== width) close()
+    }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
-    window.addEventListener('resize', close)
+    window.addEventListener('resize', onResize)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('resize', close)
+      window.removeEventListener('resize', onResize)
     }
   }, [open])
+
+  // Once laid out, shift the panel left if it would stick out past the window's right edge.
+  useLayoutEffect(() => {
+    const el = panel.current
+    if (!position || !el) return
+    const left = Math.max(EDGE_PX, Math.min(position.left, window.innerWidth - EDGE_PX - el.offsetWidth))
+    if (left !== position.left) setPosition({ ...position, left })
+  }, [position])
 
   const toggle = useCallback(() => {
     setPosition((current) => {
