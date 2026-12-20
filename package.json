@@ -1,7 +1,7 @@
 {
   "name": "buzzz-midi-player",
   "productName": "Buzzz Midi Player",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MIDI player for practicing vocal parts",
   "main": "./out/main/index.js",
   "author": "Florian Heringa",
