@@ -526,6 +526,11 @@ select {
   min-width: 0;
 }
 
+/* A vertical swipe that starts on a slider scrolls the track list; sideways drags still slide. */
+.mixer-sheet input[type='range'] {
+  touch-action: pan-y;
+}
+
 .mixer-row__value {
   min-width: 40px;
   font-variant-numeric: tabular-nums;
