@@ -1,4 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useLongPress } from './useLongPress'
 
 /** The knob turns through 270°, from -135° (min) to +135° (max); 0° points up. */
 const SWEEP = 270
@@ -42,18 +43,27 @@ export function Knob({
     if (clamped !== value) onChange(clamped)
   }
 
+  // Touch screens have no double-click: holding the knob still resets it instead.
+  const longPress = useLongPress(() => {
+    drag.current = null
+    set(defaultValue)
+  })
+
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
+    longPress.onPointerDown(event)
     event.currentTarget.setPointerCapture(event.pointerId)
     event.currentTarget.focus()
     drag.current = { startY: event.clientY, startValue: value }
   }
   const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
+    longPress.onPointerMove(event)
     if (!drag.current) return
     const pixels = drag.current.startY - event.clientY
     const scale = event.shiftKey ? FINE_FACTOR : 1
     set(drag.current.startValue + (pixels / (DRAG_RANGE_PX * scale)) * span)
   }
   const endDrag = (): void => {
+    longPress.onPointerUp()
     drag.current = null
   }
 
@@ -112,11 +122,12 @@ export function Knob({
         aria-valuemax={max}
         aria-valuenow={value}
         aria-valuetext={text}
-        title={`${label}: ${text} · drag or scroll · double-click to reset`}
+        title={`${label}: ${text} · drag or scroll · double-click or long-press to reset`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onContextMenu={longPress.onContextMenu}
         onKeyDown={onKeyDown}
       >
         <svg width={size} height={size} aria-hidden>

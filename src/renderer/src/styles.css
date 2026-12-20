@@ -143,6 +143,8 @@ select {
  * its control instead). Information worth copying opts back in.
  */
 .app {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
   height: 100%;
   /* The visible height on mobile browsers, whose address bar comes and goes. */
   height: 100dvh;

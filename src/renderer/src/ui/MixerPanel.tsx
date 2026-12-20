@@ -8,6 +8,7 @@ import { useAppStore } from '../store/appStore'
 import { panLabel } from './format'
 import { Knob } from './Knob'
 import { trackHueStyle } from './theme'
+import { useLongPress } from './useLongPress'
 
 export const volumePercent = (volume: number): string => `${Math.round((volume / 127) * 100)}%`
 const volumeText = (volume: number): string => `Vol ${volumePercent(volume)}`
@@ -209,7 +210,7 @@ function ChannelStrip({
 }
 
 /**
- * Track name button: click to make it the practice part, double-click to rename.
+ * Track name button: click to make it the practice part, double-click (or long-press) to rename.
  */
 function TrackName({
   track,
@@ -223,6 +224,7 @@ function TrackName({
   onSelect: () => void
 }): React.JSX.Element {
   const [renaming, setRenaming] = useState(false)
+  const longPress = useLongPress(() => setRenaming(true))
 
   if (renaming) {
     return <TrackNameInput track={track} name={name} onDone={() => setRenaming(false)} />
@@ -235,7 +237,8 @@ function TrackName({
       aria-pressed={selected}
       onClick={onSelect}
       onDoubleClick={() => setRenaming(true)}
-      title={`${selected ? `${name} (practice part)` : `Practice ${name}`}${renamed ? ` · originally "${track.name}"` : ''} · double-click to rename`}
+      {...longPress}
+      title={`${selected ? `${name} (practice part)` : `Practice ${name}`}${renamed ? ` · originally "${track.name}"` : ''} · double-click or long-press to rename`}
     >
       {name}
     </button>

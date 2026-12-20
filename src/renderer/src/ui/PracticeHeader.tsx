@@ -1,4 +1,5 @@
 import { trackDisplayName, useAppStore } from '../store/appStore'
+import { useLongPress } from './useLongPress'
 import { DEFAULT_SETTINGS, MAX_ZOOM, MIN_ZOOM, NOTE_DISPLAYS, updateSettings, useSettings } from './settings'
 
 /** Title of the practice track plus one-click solo / mute for it. */
@@ -67,15 +68,21 @@ function ZoomControl(): React.JSX.Element {
   const { zoom } = useSettings()
   const percent = Math.round((zoom / DEFAULT_SETTINGS.zoom) * 100)
   const set = (value: number): void => updateSettings({ zoom: Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value)) })
+  const longPress = useLongPress(() => set(DEFAULT_SETTINGS.zoom))
 
   return (
     <div
       className="zoom-control"
       role="group"
       aria-label="Zoom"
-      title="Zoom (or use the mouse wheel over the notes) · double-click to reset"
+      title="Zoom (or use the mouse wheel over the notes, or pinch) · double-click or long-press to reset"
       onDoubleClick={(e) => {
         if (!(e.target instanceof HTMLButtonElement)) set(DEFAULT_SETTINGS.zoom)
+      }}
+      {...longPress}
+      // Holding − or + is pressing them, not resetting (as double-click skips them too).
+      onPointerDown={(e) => {
+        if (!(e.target instanceof Element && e.target.closest('button'))) longPress.onPointerDown(e)
       }}
     >
       <span className="zoom-control__label">Zoom</span>

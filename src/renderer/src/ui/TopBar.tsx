@@ -23,6 +23,7 @@ import {
 } from '../store/appStore'
 import { formatTime } from './format'
 import { UpdateNotice } from './UpdateNotice'
+import { useLongPress } from './useLongPress'
 
 /** Top pane: file actions, song details, transport, tempo and loop controls. */
 export function TopBar({ onOpen }: { onOpen: () => void }): React.JSX.Element {
@@ -556,15 +557,18 @@ function TempoControl(): React.JSX.Element | null {
   const positionTick = useAppStore((s) => s.positionTick)
   const setTempoFactor = useAppStore((s) => s.setTempoFactor)
   const rate = useAppStore(playbackRate)
+  const longPress = useLongPress(() => setTempoFactor(1))
   if (!song) return null
   const bpm = Math.round(song.tempoMap.bpmAt(positionTick) * rate)
 
   return (
-    // Double-clicking anywhere on the control, including its label and value, resets it.
+    // Double-clicking anywhere on the control, including its label and value, resets it; on
+    // touch screens a long press on the label or value does.
     <label
       className="control-group transport__tempo"
       onDoubleClick={() => setTempoFactor(1)}
-      title="Double-click to reset to 100%"
+      {...longPress}
+      title="Double-click or long-press to reset to 100%"
     >
       <span className="control-group__label">Tempo</span>
       <input
