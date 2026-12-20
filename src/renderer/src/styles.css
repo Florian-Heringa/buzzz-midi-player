@@ -1152,6 +1152,8 @@ select {
 .staff-view__scroller {
   overflow-x: auto;
   overflow-y: hidden;
+  /* One finger scrolls; two pinch-zoom the notes (useWheelZoom), not the page. */
+  touch-action: pan-x pan-y;
 }
 
 /* Clicking the staff moves the playhead; a ghost line previews where. */
