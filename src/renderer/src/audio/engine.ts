@@ -31,8 +31,15 @@ export class AudioEngine {
     this.synth = synth
   }
 
-  static async create(soundFont: ArrayBuffer): Promise<AudioEngine> {
-    const context = new AudioContext({ latencyHint: 'playback' })
+  /**
+   * `latencyHint` sizes the output buffer: a larger one rides over moments when the device is
+   * busy (e.g. a phone re-laying out the page as it rotates) at the cost of a later sound.
+   */
+  static async create(
+    soundFont: ArrayBuffer,
+    { latencyHint = 'playback' }: { latencyHint?: AudioContextLatencyCategory | number } = {}
+  ): Promise<AudioEngine> {
+    const context = new AudioContext({ latencyHint })
     await context.audioWorklet.addModule(fluidsynthUrl)
     await context.audioWorklet.addModule(synthWorkletUrl)
     await context.audioWorklet.addModule(mixerHookUrl)
@@ -43,6 +50,11 @@ export class AudioEngine {
     node.connect(context.destination)
     await synth.loadSFont(soundFont)
     return new AudioEngine(context, synth)
+  }
+
+  /** Seconds between the synth producing sound and it reaching the speaker. */
+  get outputLatency(): number {
+    return this.context.baseLatency + (this.context.outputLatency || 0)
   }
 
   get isPlaying(): boolean {
