@@ -626,9 +626,18 @@ select {
   min-width: 0;
 }
 
-/* A vertical swipe that starts on a slider scrolls the track list; sideways drags still slide. */
-.mixer-sheet input[type='range'] {
+/*
+ * A vertical swipe that starts on a slider scrolls the track list: the row takes the touch
+ * (SwipeSafeSlider) and only a sideways drag changes the value.
+ */
+.mixer-row__slider {
   touch-action: pan-y;
+}
+
+@media (pointer: coarse) {
+  .mixer-row__slider input[type='range'] {
+    pointer-events: none;
+  }
 }
 
 .mixer-row__value {

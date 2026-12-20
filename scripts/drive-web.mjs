@@ -235,6 +235,12 @@ try {
     await phone.evaluate(() => window.innerWidth === 390 && document.documentElement.scrollWidth <= 390)
   )
   await phone.screenshot({ path: join(SHOTS, 'mobile-song.png') })
+  const playBox = await phone.locator('.transport__play').boundingBox()
+  const sliderBox = await phone.locator('.transport__position').boundingBox()
+  check(
+    'phone transport is on one line',
+    Math.abs(playBox.y + playBox.height / 2 - (sliderBox.y + sliderBox.height / 2)) < 4
+  )
 
   await phone.getByRole('button', { name: 'File and song details' }).tap()
   check(
@@ -277,6 +283,46 @@ try {
   await mute.tap()
   check('mixer sheet mutes a track', (await mute.getAttribute('aria-pressed')) === 'true')
   await mute.tap()
+
+  // A vertical swipe that starts on a volume slider scrolls the list instead of sliding.
+  const volume = phone.getByRole('slider', { name: 'Alto volume' })
+  const volumeBefore = await volume.inputValue()
+  const vb = await volume.boundingBox()
+  const swipeX = vb.x + vb.width * 0.3
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: swipeX, y: vb.y + vb.height / 2, id: 1 }]
+  })
+  for (let dy = 10; dy <= 150; dy += 10) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: swipeX, y: vb.y + vb.height / 2 - dy, id: 1 }]
+    })
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await phone.waitForTimeout(300)
+  check(
+    'vertical swipe on a mixer slider scrolls the list',
+    (await volume.inputValue()) === volumeBefore &&
+      (await phone.locator('.mixer-sheet__body').evaluate((el) => el.scrollTop)) > 0
+  )
+  // A sideways drag on the same slider still changes it, relative to where it was.
+  const vb2 = await volume.boundingBox()
+  const slideY = vb2.y + vb2.height / 2
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: vb2.x + vb2.width / 2, y: slideY, id: 1 }]
+  })
+  for (let dx = 10; dx <= 60; dx += 10) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: vb2.x + vb2.width / 2 - dx, y: slideY, id: 1 }]
+    })
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  const slid = Number(await volume.inputValue())
+  check('sideways drag on a mixer slider lowers it a little', slid < 100 && slid > 60)
+
   await phone.getByRole('button', { name: 'More settings for Alto' }).tap()
   check(
     'row details have no Rename button',
