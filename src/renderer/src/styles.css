@@ -144,6 +144,8 @@ select {
  */
 .app {
   height: 100%;
+  /* The visible height on mobile browsers, whose address bar comes and goes. */
+  height: 100dvh;
   user-select: none;
 }
 
@@ -180,6 +182,139 @@ select {
 .split-panes__divider:focus-visible {
   background: var(--accent);
   outline: none;
+}
+
+/* ---- Compact layout (phones, portrait tablets): staff fills, mixer in a sheet ---- */
+
+.compact-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.compact-layout__top {
+  flex-shrink: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  border-bottom: 1px solid var(--divider);
+  background: var(--panel);
+}
+
+.compact-layout__staff {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.compact-layout__bottom {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  border-top: 1px solid var(--divider);
+  background: var(--panel);
+}
+
+.compact-layout__part {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.compact-layout__part .practice-header__swatch {
+  flex-shrink: 0;
+}
+
+.compact-layout__part-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact-layout__mixer {
+  flex-shrink: 0;
+}
+
+/* ---- Mixer sheet ---- */
+
+.mixer-sheet__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  background: var(--backdrop);
+}
+
+.mixer-sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: 75dvh;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: calc(var(--radius-lg) + 4px) calc(var(--radius-lg) + 4px) 0 0;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+  animation: sheet-in 180ms ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mixer-sheet {
+    animation: none;
+  }
+}
+
+.mixer-sheet__header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 12px 8px 16px;
+}
+
+.mixer-sheet__handle {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.mixer-sheet__title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.mixer-sheet__close {
+  padding: 4px 12px;
+}
+
+.mixer-sheet__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* ---- Top pane ---- */

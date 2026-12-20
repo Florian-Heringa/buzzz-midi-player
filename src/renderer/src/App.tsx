@@ -13,7 +13,9 @@ import { trackHueStyle } from './ui/theme'
 import { Toasts } from './ui/Toasts'
 import { TopBar } from './ui/TopBar'
 import { UpdateNotice } from './ui/UpdateNotice'
+import { useCompactLayout } from './ui/useLayout'
 import { useMidiLoader } from './ui/useMidiLoader'
+import { CompactLayout } from './ui/CompactLayout'
 
 export default function App(): React.JSX.Element {
   const song = useAppStore((s) => s.song)
@@ -26,6 +28,7 @@ export default function App(): React.JSX.Element {
   const { openDialog, openRecent, loadDroppedFile } = useMidiLoader()
   const openSettings = useAppStore((s) => s.openSettings)
   const [dragging, setDragging] = useState(false)
+  const compact = useCompactLayout()
 
   const onDrop = (event: DragEvent): void => {
     event.preventDefault()
@@ -33,6 +36,20 @@ export default function App(): React.JSX.Element {
     const dropped = event.dataTransfer.files[0]
     if (dropped) void loadDroppedFile(dropped)
   }
+
+  const staffPane = song && (
+    <main className="staff-pane" style={selectedTrack ? trackHueStyle(selectedTrack.id) : undefined}>
+      <PracticeHeader />
+      {selectedTrack &&
+        (selectedTrack.isDrum ? (
+          <p className="placeholder">Drum tracks are not shown on a staff.</p>
+        ) : noteDisplay === 'piano-roll' ? (
+          <StaffView song={keyedSong ?? song} track={selectedTrack} />
+        ) : (
+          <SheetView song={keyedSong ?? song} track={selectedTrack} />
+        ))}
+    </main>
+  )
 
   return (
     <div
@@ -45,30 +62,22 @@ export default function App(): React.JSX.Element {
       onDrop={onDrop}
     >
       {song ? (
-        <SplitPanes
-          // Controls and staff fit their content; the mixer takes the rest. Controls and mixer
-          // never get smaller than their content, so no text is cut off.
-          fillPane={2}
-          minSizes={['content', 80, 'content']}
-          storageKey="pane-layout"
-          labels={['controls', 'staff', 'mixer']}
-        >
-          <TopBar onOpen={() => void openDialog()} />
-
-          <main className="staff-pane" style={selectedTrack ? trackHueStyle(selectedTrack.id) : undefined}>
-            <PracticeHeader />
-            {selectedTrack &&
-              (selectedTrack.isDrum ? (
-                <p className="placeholder">Drum tracks are not shown on a staff.</p>
-              ) : noteDisplay === 'piano-roll' ? (
-                <StaffView song={keyedSong ?? song} track={selectedTrack} />
-              ) : (
-                <SheetView song={keyedSong ?? song} track={selectedTrack} />
-              ))}
-          </main>
-
-          <MixerPanel />
-        </SplitPanes>
+        compact ? (
+          <CompactLayout topBar={<TopBar onOpen={() => void openDialog()} />} staff={staffPane} />
+        ) : (
+          <SplitPanes
+            // Controls and staff fit their content; the mixer takes the rest. Controls and mixer
+            // never get smaller than their content, so no text is cut off.
+            fillPane={2}
+            minSizes={['content', 80, 'content']}
+            storageKey="pane-layout"
+            labels={['controls', 'staff', 'mixer']}
+          >
+            <TopBar onOpen={() => void openDialog()} />
+            {staffPane}
+            <MixerPanel />
+          </SplitPanes>
+        )
       ) : (
         // No file yet: one pane with opening a file, recent files and settings.
         <main className="start-page">
