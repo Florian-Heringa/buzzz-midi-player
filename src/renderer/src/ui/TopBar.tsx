@@ -23,6 +23,7 @@ import {
 } from '../store/appStore'
 import { formatTime } from './format'
 import { UpdateNotice } from './UpdateNotice'
+import { useShortScreen } from './useLayout'
 import { useLongPress } from './useLongPress'
 
 /** Top pane: file actions, song details, transport, tempo and loop controls. */
@@ -73,16 +74,25 @@ export function TopBar({ onOpen }: { onOpen: () => void }): React.JSX.Element {
 
 /**
  * Top bar for the compact layout (phones, portrait tablets): the file name with a ⋯ menu for
- * file actions and song details, then the transport, tempo and loop, wrapping as needed.
+ * file actions and song details, then the transport, tempo and loop, wrapping as needed. On a
+ * short screen (phone in landscape) it is a single line: the transport joins the file name, and
+ * tempo and loop fold into a button, so the staff keeps its room.
  */
 export function CompactTopBar({ onOpen }: { onOpen: () => void }): React.JSX.Element {
   const song = useAppStore((s) => s.song)
   const openSettings = useAppStore((s) => s.openSettings)
+  const short = useShortScreen()
 
   return (
-    <div className="top-bar compact-top">
+    <div className={`top-bar compact-top${short ? ' compact-top--short' : ''}`}>
       <header className="compact-top__header">
         <span className="top-bar__file compact-top__file">{song ? song.name : 'No file loaded'}</span>
+        {short && song && (
+          <>
+            <TransportRow />
+            <TempoLoopButton />
+          </>
+        )}
         <UpdateNotice compact />
         <MoreMenu onOpen={onOpen} />
         <button
@@ -94,7 +104,7 @@ export function CompactTopBar({ onOpen }: { onOpen: () => void }): React.JSX.Ele
           <span aria-hidden>⚙</span>
         </button>
       </header>
-      {song && (
+      {song && !short && (
         <div className="top-bar__playback" role="group" aria-label="Playback">
           <TransportRow />
           <div className="top-bar__row">
@@ -104,6 +114,36 @@ export function CompactTopBar({ onOpen }: { onOpen: () => void }): React.JSX.Ele
         </div>
       )}
     </div>
+  )
+}
+
+/** Tempo and loop folded into a button showing their state (short screens). */
+function TempoLoopButton(): React.JSX.Element {
+  const tempoFactor = useAppStore((s) => s.tempoFactor)
+  const loop = useAppStore((s) => s.loop)
+  const { button, panel, position, toggle } = usePopover()
+  const open = position !== null
+  const percent = Math.round(tempoFactor * 100)
+
+  return (
+    <>
+      <button
+        ref={button}
+        className={`tempo-loop-button${loop.enabled ? ' tempo-loop-button--looping' : ''}`}
+        onClick={toggle}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Tempo ${percent}% and loop${loop.enabled ? ` (looping bars ${loop.startBar}–${loop.endBar})` : ''}`}
+      >
+        {percent}%<span aria-hidden> ⟲</span>
+      </button>
+      {open && (
+        <div ref={panel} className="summary-picker__panel tempo-loop-panel" role="dialog" aria-label="Tempo and loop" style={position}>
+          <TempoControl />
+          <LoopControls />
+        </div>
+      )}
+    </>
   )
 }
 

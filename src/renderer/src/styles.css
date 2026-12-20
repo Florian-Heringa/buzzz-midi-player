@@ -195,7 +195,10 @@ select {
 }
 
 .compact-layout__top {
-  flex-shrink: 0;
+  /* Gives way (scrolling inside) before the staff loses its room. */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   border-bottom: 1px solid var(--divider);
   background: var(--panel);
@@ -203,7 +206,7 @@ select {
 
 .compact-layout__staff {
   flex: 1;
-  min-height: 0;
+  min-height: min(180px, 45dvh);
   overflow: auto;
   padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
@@ -349,6 +352,90 @@ select {
 
 .compact-layout .staff-pane {
   padding: 10px 12px;
+}
+
+/* Short screens (phone in landscape): everything above the staff kept to single lines. */
+.compact-top--short .compact-top__header {
+  gap: 6px;
+  padding: 4px 8px 4px 12px;
+}
+
+.compact-top--short .compact-top__file {
+  flex: 0 1 auto;
+  max-width: 22%;
+}
+
+.compact-top--short .transport {
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tempo-loop-button {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tempo-loop-button--looping,
+.tempo-loop-button--looping:hover {
+  border-color: transparent;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.tempo-loop-panel {
+  gap: 10px;
+}
+
+.tempo-loop-panel .loop-controls {
+  flex-wrap: wrap;
+  padding-left: 0;
+  border-left: none;
+}
+
+.tempo-loop-panel .transport__tempo {
+  /* Rendered inside the compact top bar: undo its row sizing for this column. */
+  flex: none;
+}
+
+.tempo-loop-panel .transport__tempo input {
+  flex: 1;
+}
+
+@media (max-height: 500px) {
+  .compact-layout .staff-pane {
+    padding: 6px 12px;
+  }
+
+  .compact-layout .practice-header {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .compact-layout .practice-header__title {
+    font-size: 1rem;
+  }
+
+  .compact-layout .practice-header button,
+  .compact-top--short button,
+  .compact-layout__bottom button {
+    min-height: 36px;
+    padding: 2px 10px;
+  }
+
+  .compact-layout .zoom-control__label {
+    display: none;
+  }
+
+  .compact-layout__bottom {
+    padding-top: 4px;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+
+  .mixer-sheet {
+    max-height: 85dvh;
+  }
 }
 
 /* ---- Mixer sheet ---- */
