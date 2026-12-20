@@ -3,7 +3,9 @@
 // Usage: node scripts/drive-web.mjs  (set BROWSER to the browser's executable to pick one)
 // Opens samples/satb-chorale.mid with the file picker, then checks playback output, auto-saved
 // settings, preset download and upload, MP3 export, the recent list after a reload and
-// drag-and-drop. Each run uses a fresh browser profile.
+// drag-and-drop. Then, on emulated touch devices: the compact layout, its ⋯ menu and mixer sheet
+// and pinch zoom on a phone, and which layout portrait and landscape tablets get. Each run uses a
+// fresh browser profile.
 import { chromium } from 'playwright-core'
 import { createServer } from 'http'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'fs'
@@ -204,6 +206,94 @@ try {
     'dropped file opens',
     (await page.locator('.top-bar__file').innerText()).includes('dropped')
   )
+} catch (err) {
+  console.log('ERROR', err)
+  failures++
+}
+
+// Touch devices: phones and portrait tablets get the compact layout, landscape tablets the
+// split panes with finger-sized controls.
+const openOnDevice = async (viewport) => {
+  const ctx = await browser.newContext({ viewport, isMobile: true, hasTouch: true })
+  const devicePage = await ctx.newPage()
+  devicePage.on('pageerror', (e) => errors.push(String(e)))
+  await devicePage.goto(BASE)
+  const [picker] = await Promise.all([
+    devicePage.waitForEvent('filechooser'),
+    devicePage.getByRole('button', { name: 'Open MIDI…' }).click()
+  ])
+  await picker.setFiles(MIDI)
+  await devicePage.waitForSelector('.staff-pane', { timeout: 30000 })
+  return { ctx, devicePage }
+}
+
+try {
+  const { ctx, devicePage: phone } = await openOnDevice({ width: 390, height: 844 })
+  check('phone gets the compact layout', (await phone.locator('.split-panes').count()) === 0)
+  check(
+    'phone page is no wider than the screen',
+    await phone.evaluate(() => window.innerWidth === 390 && document.documentElement.scrollWidth <= 390)
+  )
+  await phone.screenshot({ path: join(SHOTS, 'mobile-song.png') })
+
+  await phone.getByRole('button', { name: 'File and song details' }).tap()
+  check(
+    'phone menu offers Export MP3',
+    (await phone.getByRole('button', { name: 'Export MP3…' }).count()) === 1
+  )
+  await phone.keyboard.press('Escape')
+
+  await phone.locator('.compact-layout__mixer').tap()
+  await phone.waitForSelector('.mixer-sheet')
+  const mute = phone.getByRole('button', { name: 'Mute Alto' })
+  await mute.tap()
+  check('mixer sheet mutes a track', (await mute.getAttribute('aria-pressed')) === 'true')
+  await mute.tap()
+  await phone.locator('.mixer-row__name', { hasText: 'Tenor' }).tap()
+  check(
+    'tapping a row name changes the practice part',
+    (await phone.locator('.practice-header__title').innerText()).includes('Tenor')
+  )
+  await phone.screenshot({ path: join(SHOTS, 'mobile-mixer.png') })
+  await phone.getByRole('button', { name: 'Close mixer' }).tap()
+  check('mixer sheet closes', (await phone.locator('.mixer-sheet').count()) === 0)
+
+  // Two-finger pinch on the notes zooms them, not the page.
+  const box = await phone.locator('.staff-view__scroller').boundingBox()
+  const cdp = await ctx.newCDPSession(phone)
+  const at = (d) => [
+    { x: box.x + box.width / 2 - d, y: box.y + box.height / 2, id: 1 },
+    { x: box.x + box.width / 2 + d, y: box.y + box.height / 2, id: 2 }
+  ]
+  const zoomBefore = await phone.locator('.zoom-control__value').innerText()
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(40) })
+  for (let d = 50; d <= 80; d += 10) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(d) })
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await phone.waitForTimeout(200)
+  check(
+    'pinch zooms the notes, not the page',
+    (await phone.locator('.zoom-control__value').innerText()) !== zoomBefore &&
+      (await phone.evaluate(() => window.visualViewport.scale)) === 1
+  )
+  await ctx.close()
+
+  const portrait = await openOnDevice({ width: 820, height: 1180 })
+  check(
+    'portrait tablet gets the compact layout',
+    (await portrait.devicePage.locator('.compact-layout').count()) === 1
+  )
+  await portrait.ctx.close()
+
+  const landscape = await openOnDevice({ width: 1180, height: 820 })
+  const playHeight = (await landscape.devicePage.locator('.transport__play').boundingBox()).height
+  check(
+    'landscape tablet keeps split panes with finger-sized buttons',
+    (await landscape.devicePage.locator('.split-panes').count()) === 1 && playHeight >= 44
+  )
+  await landscape.devicePage.screenshot({ path: join(SHOTS, 'tablet-landscape.png') })
+  await landscape.ctx.close()
 } catch (err) {
   console.log('ERROR', err)
   failures++
