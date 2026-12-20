@@ -365,7 +365,57 @@ try {
     (await phone.locator('.zoom-control__value').innerText()) !== zoomBefore &&
       (await phone.evaluate(() => window.visualViewport.scale)) === 1
   )
+
+  // Dragging the staff left while playing moves through the song under a fixed playhead,
+  // paused during the drag and playing again after.
+  await phone.getByRole('button', { name: 'Play' }).tap()
+  await phone.waitForTimeout(500)
+  const playhead = phone.locator('.staff__playhead').first()
+  const headBefore = (await playhead.boundingBox()).x
+  const timeBefore = await phone.locator('.transport__time').innerText()
+  const sy = box.y + box.height / 2
+  const sx = box.x + box.width * 0.8
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy, id: 1 }] })
+  for (let dx = 10; dx <= 200; dx += 10) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: sx - dx, y: sy, id: 1 }]
+    })
+  }
+  await phone.waitForTimeout(150)
+  const pausedDuringDrag = (await phone.getByRole('button', { name: 'Play' }).count()) === 1
+  const headDuring = (await playhead.boundingBox()).x
+  const timeDuring = await phone.locator('.transport__time').innerText()
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await phone.waitForTimeout(300)
+  console.log('drag', timeBefore, '->', timeDuring, 'playhead x', headBefore, '->', headDuring)
+  check(
+    'dragging the staff moves through the song under a fixed playhead',
+    pausedDuringDrag && timeDuring !== timeBefore && Math.abs(headDuring - headBefore) < 30
+  )
+  check(
+    'playback resumes after the drag',
+    (await phone.getByRole('button', { name: 'Pause' }).count()) === 1
+  )
+  await phone.getByRole('button', { name: 'Pause' }).tap()
   await ctx.close()
+
+  // Phone in landscape: one line of controls, staff in view, tempo and loop behind a button.
+  const sideways = await openOnDevice({ width: 844, height: 390 })
+  const topHeight = (await sideways.devicePage.locator('.compact-layout__top').boundingBox()).height
+  const staffBox = await sideways.devicePage.locator('.staff-view').boundingBox()
+  check(
+    'phone landscape keeps the controls on one line and the staff in view',
+    topHeight < 70 && staffBox.y + staffBox.height <= 390
+  )
+  await sideways.devicePage.locator('.tempo-loop-button').tap()
+  check(
+    'tempo and loop open from the landscape top bar',
+    (await sideways.devicePage.locator('.tempo-loop-panel .transport__tempo input').count()) === 1 &&
+      (await sideways.devicePage.locator('.tempo-loop-panel').getByRole('button', { name: /Loop/ }).count()) === 1
+  )
+  await sideways.devicePage.screenshot({ path: join(SHOTS, 'mobile-landscape.png') })
+  await sideways.ctx.close()
 
   const portrait = await openOnDevice({ width: 820, height: 1180 })
   check(

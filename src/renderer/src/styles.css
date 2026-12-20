@@ -1823,6 +1823,11 @@ select {
     min-height: 0;
   }
 
+  /* Sideways drags move the music under the playhead (useTouchScrub); vertical ones scroll. */
+  .staff-view__scroller {
+    touch-action: pan-y;
+  }
+
   /* Pinch replaces the zoom slider; − / + and the value stay. */
   .zoom-control input[type='range'] {
     display: none;

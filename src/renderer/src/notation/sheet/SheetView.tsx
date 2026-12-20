@@ -17,6 +17,7 @@ import {
 import type { Song, Track } from '../../model/song'
 import { trackDisplayName, useAppStore } from '../../store/appStore'
 import { DEFAULT_SETTINGS, useSettings } from '../../ui/settings'
+import { useTouchScrub } from '../useTouchScrub'
 import { FOLLOW_POSITION, isFollowing, useRevealJumps, useWheelZoom, type ZoomAnchor } from '../useWheelZoom'
 import type { Clef } from '../staffLayout'
 import { buildSheet, UNITS_PER_QUARTER, type Sheet, type SheetEvent } from './sheetModel'
@@ -363,6 +364,19 @@ export function SheetView({ song, track }: { song: Song; track: Track }): React.
     const current = renderedRef.current
     return current ? interpolate(current.anchors, tick, 0) * stretch.current : null
   })
+
+  // Touch: drag the music sideways under the playhead.
+  useTouchScrub(
+    scroller,
+    (px) => {
+      const current = renderedRef.current
+      return current ? interpolate(current.anchors, px / stretch.current, 1) : null
+    },
+    (tick) => {
+      const current = renderedRef.current
+      return current ? interpolate(current.anchors, tick, 0) * stretch.current : null
+    }
+  )
 
   // VexFlow measures with the music font, so it has to be loaded first.
   useEffect(() => {
