@@ -272,10 +272,23 @@ select {
   padding: 8px 12px;
 }
 
-/* The position slider takes its own line under play, stop and the time. */
+/* Play, stop, time and the position slider share one line; the slider takes what's left. */
+.compact-top .transport {
+  flex-wrap: nowrap;
+}
+
 .compact-top .transport__position {
-  flex-basis: 100%;
-  order: 1;
+  min-width: 100px;
+}
+
+/* No room for the loading text on one line; the disabled play button's tooltip says it. */
+.compact-top .transport__status {
+  display: none;
+}
+
+.compact-top .transport__time {
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .compact-top .transport__tempo {

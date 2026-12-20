@@ -526,7 +526,7 @@ function TransportRow(): React.JSX.Element | null {
         onClick={() => void togglePlay()}
         disabled={engineStatus === 'loading'}
         aria-label={playing ? 'Pause' : 'Play'}
-        title={playing ? 'Pause (Space)' : 'Play (Space)'}
+        title={engineStatus === 'loading' ? 'Loading sounds…' : playing ? 'Pause (Space)' : 'Play (Space)'}
       >
         {playing ? '❚❚' : '▶'}
       </button>
