@@ -45,6 +45,18 @@ visit downloads the 32 MB SoundFont. Compared to the desktop app:
   (Ctrl+O, Ctrl+E, Ctrl+Shift+S, Ctrl+Shift+O, Ctrl+,) work in the page.
 - No file associations or update notices (the page is always the latest version).
 
+On phones and portrait tablets (narrower than 1024px) the web version uses a compact layout:
+the staff fills the screen, play/tempo/loop sit in a slim top bar (one line in landscape) and
+the mixer opens as a sheet from the bottom. On touch screens, in either layout:
+
+- Pinch with two fingers to zoom the notes; drag the staff sideways to move through the song
+  under the playhead (playback pauses while dragging).
+- Long-press does what double-click does on the desktop: reset a knob, the tempo or the zoom,
+  or rename a track (in the mixer sheet: tap a name to practise it, long-press to rename).
+- Buttons and fields are sized for fingers.
+
+Tested in Chrome on Android; Safari on iPhone and iPad hasn't been tried on a device yet.
+
 ## Installing
 
 Download the installer for your system from the
