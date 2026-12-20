@@ -276,7 +276,11 @@ export function TrackNameInput({
       onBlur={() => finish(true)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') finish(true)
-        else if (e.key === 'Escape') finish(false)
+        else if (e.key === 'Escape') {
+          // Cancels the rename only, not whatever holds the field (the mixer sheet closes on Escape).
+          e.stopPropagation()
+          finish(false)
+        }
       }}
       aria-label={`Rename ${name}`}
       placeholder={track.name}

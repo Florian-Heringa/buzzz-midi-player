@@ -6,6 +6,7 @@ import { useAppStore } from '../store/appStore'
 import { panLabel } from './format'
 import { InstrumentSelect, LevelMeter, RESETS, TrackNameInput, volumePercent } from './MixerPanel'
 import { trackHueStyle } from './theme'
+import { useLongPress } from './useLongPress'
 
 /**
  * The mixer as a sheet that slides up from the bottom of the screen (compact layout): one row
@@ -53,9 +54,11 @@ export function MixerSheet({ open, onClose }: { open: boolean; onClose: () => vo
                 selected={track.id === selectedTrackId}
                 shared={assignment?.sharedTrackIds.has(track.id) ?? false}
                 anySolo={anySolo}
+                onPractise={onClose}
               />
             ))}
           </ul>
+          <p className="mixer-sheet__hint">Tap a name to practise that part · long-press to rename</p>
         </div>
       </section>
     </>
@@ -85,8 +88,9 @@ function SheetResets(): React.JSX.Element | null {
 }
 
 /**
- * One track: name (tap to practise it), mute, solo and volume. The chevron shows the
- * instrument, pan, rename and a reset of volume and pan.
+ * One track: name, mute, solo and volume. Tapping the name practises that part and closes the
+ * sheet to show its staff; a long press renames it. The chevron shows the instrument, pan and
+ * a reset of volume and pan.
  */
 function MixerRow({
   track,
@@ -94,7 +98,8 @@ function MixerRow({
   mix,
   selected,
   shared,
-  anySolo
+  anySolo,
+  onPractise
 }: {
   track: Track
   name: string
@@ -102,11 +107,14 @@ function MixerRow({
   selected: boolean
   shared: boolean
   anySolo: boolean
+  /** Called after the name is tapped and the track became the practice part. */
+  onPractise: () => void
 }): React.JSX.Element {
   const selectTrack = useAppStore((s) => s.selectTrack)
   const updateMix = useAppStore((s) => s.updateMix)
   const [expanded, setExpanded] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const longPress = useLongPress(() => setRenaming(true))
   const update = (change: Partial<TrackMix>): void => updateMix(track.id, change)
   const silenced = mix.muted || (anySolo && !mix.solo)
   const range = noteRange(track)
@@ -128,8 +136,12 @@ function MixerRow({
           <button
             className="mixer-row__name"
             aria-pressed={selected}
-            onClick={() => selectTrack(track.id)}
-            title={selected ? `${name} (practice part)` : `Practice ${name}`}
+            onClick={() => {
+              selectTrack(track.id)
+              onPractise()
+            }}
+            {...longPress}
+            title={`${selected ? `${name} (practice part)` : `Practice ${name}`} · long-press to rename`}
           >
             <span className="mixer-row__name-text">{name}</span>
             <span className="mixer-row__meta">
@@ -200,9 +212,6 @@ function MixerRow({
             <span className="mixer-row__value">{panLabel(mix.pan)}</span>
           </label>
           <div className="mixer-row__actions">
-            <button onClick={() => setRenaming(true)} disabled={renaming}>
-              Rename
-            </button>
             <button
               onClick={() => update({ volume: DEFAULT_VOLUME, pan: 0 })}
               disabled={mix.volume === DEFAULT_VOLUME && mix.pan === 0}

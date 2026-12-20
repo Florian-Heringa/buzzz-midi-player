@@ -243,24 +243,66 @@ try {
   )
   await phone.keyboard.press('Escape')
 
+  // Unmute all / Unsolo all sit next to the part buttons while the mixer is closed.
+  for (const [part, all] of [
+    ['Mute part', 'Unmute all'],
+    ['Solo part', 'Unsolo all']
+  ]) {
+    const clearAll = phone.getByRole('button', { name: all })
+    const before = await clearAll.isDisabled()
+    await phone.getByRole('button', { name: part }).tap()
+    const enabled = await clearAll.isEnabled()
+    await clearAll.tap()
+    check(
+      `${all} next to ${part} clears it`,
+      before &&
+        enabled &&
+        (await phone.getByRole('button', { name: part }).getAttribute('aria-pressed')) === 'false'
+    )
+  }
+
+  const cdp = await ctx.newCDPSession(phone)
+  const longPress = async (locator) => {
+    const b = await locator.boundingBox()
+    const point = [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 }]
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point })
+    await phone.waitForTimeout(700)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await phone.waitForTimeout(150)
+  }
+
   await phone.locator('.compact-layout__mixer').tap()
   await phone.waitForSelector('.mixer-sheet')
   const mute = phone.getByRole('button', { name: 'Mute Alto' })
   await mute.tap()
   check('mixer sheet mutes a track', (await mute.getAttribute('aria-pressed')) === 'true')
   await mute.tap()
-  await phone.locator('.mixer-row__name', { hasText: 'Tenor' }).tap()
+  await phone.getByRole('button', { name: 'More settings for Alto' }).tap()
   check(
-    'tapping a row name changes the practice part',
-    (await phone.locator('.practice-header__title').innerText()).includes('Tenor')
+    'row details have no Rename button',
+    (await phone.getByRole('button', { name: 'Rename', exact: true }).count()) === 0
   )
   await phone.screenshot({ path: join(SHOTS, 'mobile-mixer.png') })
-  await phone.getByRole('button', { name: 'Close mixer' }).tap()
-  check('mixer sheet closes', (await phone.locator('.mixer-sheet').count()) === 0)
+
+  const practisedBefore = await phone.locator('.practice-header__title').innerText()
+  await longPress(phone.locator('.mixer-row__name', { hasText: 'Bass' }))
+  check(
+    'long-pressing a row name renames without practising it',
+    (await phone.locator('.mixer-row .strip__name-input').count()) === 1 &&
+      (await phone.locator('.mixer-sheet').count()) === 1 &&
+      (await phone.locator('.practice-header__title').innerText()) === practisedBefore
+  )
+  await phone.keyboard.press('Escape')
+
+  await phone.locator('.mixer-row__name', { hasText: 'Tenor' }).tap()
+  check(
+    'tapping a row name practises it and closes the mixer',
+    (await phone.locator('.mixer-sheet').count()) === 0 &&
+      (await phone.locator('.practice-header__title').innerText()).includes('Tenor')
+  )
 
   // Two-finger pinch on the notes zooms them, not the page.
   const box = await phone.locator('.staff-view__scroller').boundingBox()
-  const cdp = await ctx.newCDPSession(phone)
   const at = (d) => [
     { x: box.x + box.width / 2 - d, y: box.y + box.height / 2, id: 1 },
     { x: box.x + box.width / 2 + d, y: box.y + box.height / 2, id: 2 }
@@ -291,6 +333,10 @@ try {
   check(
     'landscape tablet keeps split panes with finger-sized buttons',
     (await landscape.devicePage.locator('.split-panes').count()) === 1 && playHeight >= 44
+  )
+  check(
+    'landscape tablet header has no Unsolo all (the mixer shows it)',
+    (await landscape.devicePage.locator('.practice-header').getByRole('button', { name: 'Unsolo all' }).count()) === 0
   )
   await landscape.devicePage.screenshot({ path: join(SHOTS, 'tablet-landscape.png') })
   await landscape.ctx.close()

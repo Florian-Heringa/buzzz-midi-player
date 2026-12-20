@@ -429,6 +429,14 @@ select {
   white-space: nowrap;
 }
 
+.mixer-sheet__hint {
+  margin: 0;
+  padding: 0 16px 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 .mixer-rows {
   display: flex;
   flex-direction: column;
