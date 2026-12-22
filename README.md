@@ -43,7 +43,8 @@ visit downloads the 32 MB SoundFont. Compared to the desktop app:
 - Presets and MP3 exports are downloads; there is no "Show in folder".
 - There is no menu bar: Save/Load preset are buttons in the top bar, and the menu shortcuts
   (Ctrl+O, Ctrl+E, Ctrl+Shift+S, Ctrl+Shift+O, Ctrl+,) work in the page.
-- No file associations or update notices (the page is always the latest version).
+- File associations only when installed in desktop Chrome or Edge (see below), and no update
+  notices.
 
 On phones and portrait tablets (narrower than 1024px) the web version uses a compact layout:
 the staff fills the screen, play/tempo/loop sit in a slim top bar (one line in landscape) and
@@ -56,6 +57,21 @@ the mixer opens as a sheet from the bottom. On touch screens, in either layout:
 - Buttons and fields are sized for fingers.
 
 Tested in Chrome on Android; Safari on iPhone and iPad hasn't been tried on a device yet.
+
+### Install it as an app
+
+The web version can be installed, so it opens in its own window from the home screen or start
+menu and works without an internet connection:
+
+- **Android (Chrome):** menu ⋮ > **Install app** (or **Add to Home screen**).
+- **iPhone and iPad (Safari):** Share > **Add to Home Screen**.
+- **Windows, macOS, Linux (Chrome or Edge):** the install icon at the right of the address bar,
+  or menu > **Install Buzzz Midi Player**. Installed this way, `.mid` files can be opened with it
+  from the file manager (Open with).
+
+It works offline once a song has been played, because the 32 MB SoundFont is stored on the device
+then. A new version downloads in the background and is used the next time the app is opened
+after all its windows have been closed.
 
 ## Installing
 
@@ -97,6 +113,8 @@ npm run dev
 | `npm run dev:web` | Start the web version with hot reload (in your browser) |
 | `npm run dev:web:lan` | Same, over HTTPS on your network, to test on a phone or tablet (accept the self-signed certificate warning) |
 | `npm run build:web` / `npm run preview:web` | Build the web version into `out/web` / serve that build |
+| `npm run preview:web:lan` | Serve that build over HTTPS on your network (the dev server has no service worker, so test installing and offline use here) |
+| `npm run pwa-icons` | Regenerate the web app icons from `resources/icons/icon.png` |
 | `npm test` | Unit tests (vitest); the MP3 render test is skipped without the SoundFont |
 | `npm run smoke` | Build, then drive the app with Playwright: playback, mixer, notation, presets, export |
 | `npm run smoke:web` | Build the web version, then drive it in an installed Chrome or Edge (`BROWSER` picks one) |
