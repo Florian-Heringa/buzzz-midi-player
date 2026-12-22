@@ -6,9 +6,14 @@ import type { ExportRequest, ExportResult, HostApi, LoadedMidiFile, RecentFile }
 import type { ExportJob, ExportJobMessage } from './exportWorker'
 import ExportWorker from './exportWorker?worker'
 import { download, pickFile, sha1Hex } from './files'
+import { createLaunchFiles } from './launchFiles'
 import * as recent from './recentFiles'
+import { registerServiceWorker } from './serviceWorker'
 
-/** Served next to the page (see vite.web.config.ts). */
+/**
+ * Served next to the page (see vite.web.config.ts). The service worker caches it on first use and
+ * keeps serving that copy, so a different SoundFont needs a different file name.
+ */
 const SOUNDFONT_URL = 'soundfonts/GeneralUser-GS.sf2'
 const EXPORT_SAMPLE_RATE = 44_100
 const MIDI_ACCEPT = '.mid,.midi,audio/midi,audio/x-midi'
@@ -19,7 +24,16 @@ const AUTO_PRESET_KEY = (hash: string): string => `buzzz.preset.${hash}`
 const noop = (): void => {}
 const unsubscribed = (): (() => void) => noop
 
+/** The File Handling API (Chromium only; not in TypeScript's DOM types yet). */
+interface LaunchParams {
+  readonly files: readonly FileSystemFileHandle[]
+}
+interface LaunchQueue {
+  setConsumer(consumer: (params: LaunchParams) => void): void
+}
+
 export function createWebApi(): HostApi {
+  registerServiceWorker()
   const recentListeners = new Set<(files: RecentFile[]) => void>()
   const progressListeners = new Set<(fraction: number) => void>()
   let soundFont: Promise<Uint8Array> | null = null
@@ -43,6 +57,14 @@ export function createWebApi(): HostApi {
 
   const readFile = async (file: File): Promise<LoadedMidiFile> =>
     loadMidi(file.name, new Uint8Array(await file.arrayBuffer()))
+
+  // .mid files opened from the file manager with the installed app (desktop Chrome and Edge).
+  const launchFiles = createLaunchFiles<LoadedMidiFile>()
+  const launchQueue = (window as { launchQueue?: LaunchQueue }).launchQueue
+  launchQueue?.setConsumer(({ files }) => {
+    const [handle] = files
+    if (handle) launchFiles.push(handle.getFile().then(readFile))
+  })
 
   const loadSoundFont = (): Promise<Uint8Array> => {
     if (!soundFont) {
@@ -112,9 +134,8 @@ export function createWebApi(): HostApi {
       return file ? readFile(file) : null
     },
     readDroppedFile: readFile,
-    // No operating system integration: nothing opens the page with a file.
-    takeLaunchFile: async () => null,
-    onOpenFile: unsubscribed,
+    takeLaunchFile: () => launchFiles.take(),
+    onOpenFile: (listener) => launchFiles.subscribe(listener),
 
     getRecentFiles: () => recent.getRecentFiles().catch(() => []),
     openRecentFile: async (hash) => {
