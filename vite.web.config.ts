@@ -39,6 +39,8 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
+      // The globPatterns below already list the manifest's icons.
+      includeManifestIcons: false,
       manifest: {
         id: './',
         name: 'Buzzz Midi Player',
@@ -73,8 +75,13 @@ export default defineConfig(({ mode }) => ({
         ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: 'index.html',
+        // Lets the first install control the page that installed it, so a song played on the first
+        // visit already goes through the cache. Updates still wait: without skipWaiting a new
+        // worker only activates once all windows are closed, and claiming then changes nothing.
+        clientsClaim: true,
         // The 32 MB SoundFont is cached when it is first used rather than at install. Cache
-        // first, so replacing it needs a new file name (see SOUNDFONT_URL in web/webApi.ts).
+        // first, so replacing it needs a new file name (see SOUNDFONT_URL in web/webApi.ts). The
+        // cache name is shared with web/serviceWorker.ts.
         runtimeCaching: [
           {
             urlPattern: /\/soundfonts\/[^/]+\.sf2$/,

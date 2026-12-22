@@ -3,7 +3,9 @@
 // Usage: node scripts/drive-web.mjs  (set BROWSER to the browser's executable to pick one)
 // Opens samples/satb-chorale.mid with the file picker, then checks playback output, auto-saved
 // settings, preset download and upload, MP3 export, the recent list after a reload and
-// drag-and-drop. Then, on emulated touch devices: the compact layout, its ⋯ menu and mixer sheet
+// drag-and-drop. Then the installable app: its manifest and icons, the service worker, the
+// SoundFont kept for offline use, and opening and playing a song offline. Then, on emulated
+// touch devices: the compact layout, its ⋯ menu and mixer sheet
 // and pinch zoom on a phone, and which layout portrait and landscape tablets get. Each run uses a
 // fresh browser profile.
 import { chromium } from 'playwright-core'
@@ -31,7 +33,8 @@ const TYPES = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.png': 'image/png',
-  '.txt': 'text/plain'
+  '.txt': 'text/plain',
+  '.webmanifest': 'application/manifest+json'
 }
 const server = createServer((req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://x').pathname)
@@ -209,6 +212,73 @@ try {
 } catch (err) {
   console.log('ERROR', err)
   failures++
+}
+
+// Installable app: manifest, service worker and offline use. The page above has opened and played
+// songs, so the SoundFont should be in the service worker's cache by now.
+try {
+  const manifestHref = await page.locator('link[rel=manifest]').getAttribute('href')
+  const manifest = await (await page.request.get(new URL(manifestHref, BASE).href)).json()
+  const sizes = manifest.icons.map((icon) => icon.sizes)
+  check(
+    'manifest makes the app installable',
+    manifest.display === 'standalone' &&
+      manifest.start_url === './' &&
+      sizes.includes('192x192') &&
+      sizes.includes('512x512') &&
+      manifest.icons.some((icon) => icon.purpose === 'maskable')
+  )
+  let iconsServed = true
+  for (const icon of manifest.icons) {
+    const response = await page.request.get(new URL(icon.src, BASE).href)
+    iconsServed &&= response.ok() && response.headers()['content-type'] === 'image/png'
+  }
+  check('manifest icons are served', iconsServed)
+  check(
+    'manifest registers for .mid files',
+    manifest.file_handlers?.[0]?.accept?.['audio/midi']?.includes('.mid')
+  )
+
+  const controlled = await page.evaluate(async () => {
+    const registration = await window.navigator.serviceWorker.ready
+    return Boolean(registration.active && window.navigator.serviceWorker.controller)
+  })
+  check('service worker is active and controls the page', controlled)
+
+  let cachedSoundFont = false
+  for (let i = 0; i < 50 && !cachedSoundFont; i++) {
+    cachedSoundFont = await page.evaluate(async () => {
+      const cache = await window.caches.open('soundfont')
+      return (await cache.keys()).some((request) => request.url.endsWith('.sf2'))
+    })
+    if (!cachedSoundFont) await page.waitForTimeout(200)
+  }
+  check('SoundFont is kept for offline use', cachedSoundFont)
+
+  await context.setOffline(true)
+  await page.reload()
+  await page.waitForSelector('.start-screen__file', { timeout: 30000 })
+  check('app opens offline', true)
+  await page.locator('.start-screen__file').first().click()
+  await page.waitForSelector('.strip__name', { timeout: 30000 })
+  await page.waitForFunction(() => !document.body.innerText.includes('Loading'), null, {
+    timeout: 60000
+  })
+  await page.keyboard.press('Space')
+  let offlinePeak = 0
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(100)
+    offlinePeak = Math.max(offlinePeak, await page.evaluate(() => window.__level?.() ?? 0))
+  }
+  await page.keyboard.press('Space')
+  console.log('offline peak level', offlinePeak.toFixed(3))
+  check('a recent song plays offline', offlinePeak > 0.01)
+  await page.screenshot({ path: join(SHOTS, 'web-offline.png') })
+} catch (err) {
+  console.log('ERROR', err)
+  failures++
+} finally {
+  await context.setOffline(false)
 }
 
 // Touch devices: phones and portrait tablets get the compact layout, landscape tablets the

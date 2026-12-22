@@ -13,3 +13,20 @@ export function registerServiceWorker(): void {
     .then(() => navigator.storage?.persist?.())
     .catch((err) => console.warn('Could not register the service worker:', err))
 }
+
+/** The cache the service worker keeps the SoundFont in (runtimeCaching in vite.web.config.ts). */
+const SOUNDFONT_CACHE = 'soundfont'
+
+/**
+ * Stores a SoundFont download for offline use when the service worker didn't see it: on the first
+ * visit the download can start before the newly installed worker controls the page. Call it
+ * before reading the response; it copies it only when it is needed.
+ */
+export function keepSoundFontOffline(url: string, response: Response): void {
+  if (!import.meta.env.PROD || !('caches' in window) || navigator.serviceWorker?.controller) return
+  const copy = response.clone()
+  void caches
+    .open(SOUNDFONT_CACHE)
+    .then((cache) => cache.put(new URL(url, document.baseURI).href, copy))
+    .catch((err) => console.warn('Could not keep the SoundFont for offline use:', err))
+}

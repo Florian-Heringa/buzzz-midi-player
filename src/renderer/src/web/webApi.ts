@@ -8,7 +8,7 @@ import ExportWorker from './exportWorker?worker'
 import { download, pickFile, sha1Hex } from './files'
 import { createLaunchFiles } from './launchFiles'
 import * as recent from './recentFiles'
-import { registerServiceWorker } from './serviceWorker'
+import { keepSoundFontOffline, registerServiceWorker } from './serviceWorker'
 
 /**
  * Served next to the page (see vite.web.config.ts). The service worker caches it on first use and
@@ -70,6 +70,7 @@ export function createWebApi(): HostApi {
     if (!soundFont) {
       soundFont = fetch(SOUNDFONT_URL).then(async (response) => {
         if (!response.ok) throw new Error(`Could not download the SoundFont (${response.status})`)
+        keepSoundFontOffline(SOUNDFONT_URL, response)
         return new Uint8Array(await response.arrayBuffer())
       })
       soundFont.catch(() => (soundFont = null))
